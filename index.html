@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Chiru Anand · $100 Challenge</title>
+<meta name="description" content="Full-time trader flipping $100 live on YouTube, daily 8–9 PM IST.">
+<meta property="og:title" content="The Chiru Anand · $100 Flip Challenge">
+<meta property="og:description" content="Flipping $100 live on YouTube, daily 8–9 PM IST. Real, disciplined trading.">
+<meta property="og:image" content="photo.jpg">
+<meta name="theme-color" content="#05070a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Sora:wght@700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#05070a; --up:#00e58a; --down:#ff3b5c; --gold:#f5c451; --tg:#2aabee;
+    --text:#f4f7fa; --muted:#a3afbd;
+    --sans:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+    --head:Sora,Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+    --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; --card:rgba(10,14,20,.72); --line:rgba(255,255,255,.09);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
+    font-family:var(--sans);font-weight:500;-webkit-font-smoothing:antialiased}
+  canvas#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+  /* keeps the centre column readable while charts stay vivid around it */
+  .veil{position:fixed;inset:0;z-index:1;pointer-events:none;
+    background:
+      radial-gradient(ellipse 340px 75% at 50% 50%,rgba(5,7,10,.62) 0%,rgba(5,7,10,.35) 60%,rgba(5,7,10,0) 100%),
+      linear-gradient(180deg,rgba(5,7,10,.25),rgba(5,7,10,0) 20%,rgba(5,7,10,0) 80%,rgba(5,7,10,.35))}
+  .scan{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.25;
+    background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px)}
+
+  main{position:relative;z-index:2;height:100vh;height:100dvh;width:100%;max-width:440px;margin:0 auto;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:clamp(7px,1.5dvh,16px);
+    padding:max(12px,env(safe-area-inset-top)) 18px max(12px,env(safe-area-inset-bottom));text-align:center}
+  main p,main h1,main .time{text-shadow:0 2px 14px #000,0 0 3px #000}
+
+  a{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+  .avatar{display:block;transition:transform .2s;position:relative;width:clamp(80px,14.5dvh,128px);aspect-ratio:1;border-radius:50%;padding:3px;flex:none}
+  .avatar::before{content:"";position:absolute;inset:0;border-radius:50%;
+    background:conic-gradient(from 0deg,var(--up),var(--gold),var(--down),var(--up));animation:spin 6s linear infinite;
+    box-shadow:0 0 34px rgba(0,229,138,.4)}
+  .avatar img,.avatar .ph{position:relative;width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;border:3px solid var(--bg)}
+  .avatar .ph{background:#111821;display:grid;place-items:center;font:800 32px/1 var(--head);color:var(--up)}
+  .avatar:active{transform:scale(.95)}
+  .play{position:absolute;top:2%;right:2%;width:28%;aspect-ratio:1;border-radius:50%;background:#ff0033;display:grid;place-items:center;
+    border:2px solid var(--bg);box-shadow:0 0 12px rgba(255,0,51,.7)}
+  .play svg{width:55%;height:55%;margin-left:8%}
+  .live.off{background:#1b1608;color:var(--gold);border:1px solid rgba(245,196,81,.5);box-shadow:none}
+  .live.off i{display:none}
+  .live{position:absolute;bottom:-2px;left:50%;transform:translateX(-50%);
+    background:var(--down);color:#fff;font:700 10px/1 var(--mono);letter-spacing:.08em;
+    padding:4px 7px;border-radius:6px;display:flex;align-items:center;gap:5px;white-space:nowrap;box-shadow:0 0 14px rgba(255,59,92,.7)}
+  .live i{width:6px;height:6px;border-radius:50%;background:#fff;animation:blink 1.2s infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes blink{50%{opacity:.2}}
+
+  h1{font-family:var(--head);font-size:clamp(24px,3.7dvh,32px);font-weight:800;letter-spacing:-.025em;line-height:1.1}
+  .tag{display:inline-flex;align-items:center;gap:8px;margin-top:5px;font:700 clamp(12px,1.75dvh,14px)/1 var(--mono);
+    color:var(--up);background:rgba(0,20,12,.75);border:1px solid rgba(0,229,138,.35);padding:6px 10px;border-radius:999px}
+  .tag .arrow{color:var(--gold)}
+  .pitch{font-size:clamp(14px,2dvh,16px);font-weight:500;line-height:1.5;color:#e2e8ef;max-width:370px}
+  .pitch b{color:#fff}
+  .timerow{display:flex;gap:6px;align-items:stretch;justify-content:center;flex-wrap:nowrap;white-space:nowrap}
+  .remind{font:700 clamp(12px,1.75dvh,14px)/1 var(--sans);color:#fff;background:rgba(10,14,20,.8);border:1px solid var(--line);
+    padding:7px 11px;border-radius:999px;display:flex;align-items:center}
+  .remind:active,.time:active,.tag:active{transform:scale(.96)}
+  .time.on{color:#fff;background:rgba(255,30,70,.85);border-color:#ff5c7a;animation:pulse 2s infinite}
+  .time{display:flex;align-items:center;font:700 clamp(12px,1.75dvh,14px)/1 var(--sans);color:var(--gold);background:rgba(20,15,0,.7);border:1px solid rgba(245,196,81,.35);padding:7px 11px;border-radius:999px;text-shadow:none}
+
+  .btns{width:100%;display:flex;flex-direction:column;gap:clamp(7px,1.2dvh,11px)}
+  .btn{display:flex;align-items:center;gap:12px;width:100%;padding:clamp(9px,1.6dvh,14px) 15px;border-radius:16px;
+    text-decoration:none;color:var(--text);border:1px solid var(--line);background:var(--card);
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:transform .15s,box-shadow .2s;
+    -webkit-tap-highlight-color:transparent}
+  .btn:active{transform:scale(.97)}
+  .btn svg{flex:none;width:clamp(30px,4.4dvh,36px);height:clamp(30px,4.4dvh,36px)}
+  .btn .t{flex:1;text-align:left;line-height:1.25}
+  .btn .t strong{display:block;font-family:var(--head);font-size:clamp(14.5px,2.05dvh,16.5px);font-weight:700;letter-spacing:-.01em}
+  .btn .t span{font-size:clamp(11.5px,1.6dvh,13px);font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+  .btn .t{min-width:0}
+  .btn .go{font-size:18px;color:var(--muted)}
+  .yt{border-color:rgba(255,59,92,.5);box-shadow:0 0 0 1px rgba(255,59,92,.15),0 8px 30px -10px rgba(255,0,51,.6);animation:pulse 2.6s ease-in-out infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 1px rgba(255,59,92,.35),0 8px 38px -6px rgba(255,0,51,.8)}}
+  .kt{border-color:rgba(0,229,138,.45);box-shadow:0 8px 30px -12px rgba(0,229,138,.55)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:clamp(7px,1.2dvh,11px)}
+  .btn.sm{gap:9px;padding-left:11px;padding-right:11px}
+  .btn.sm svg{width:clamp(26px,3.8dvh,32px);height:clamp(26px,3.8dvh,32px)}
+  .wa{border-color:rgba(37,211,102,.45);box-shadow:0 8px 30px -12px rgba(37,211,102,.55)}
+  .tg{border-color:rgba(42,171,238,.45);box-shadow:0 8px 30px -12px rgba(42,171,238,.55)}
+
+  .usp{transition:transform .15s;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:clamp(5px,.9dvh,8px)}
+  .usp div{display:flex;align-items:center;gap:7px;text-align:left;font-size:clamp(11.5px,1.55dvh,13px);font-weight:500;line-height:1.3;color:#e2e8ef;
+    background:rgba(10,14,20,.7);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    border:1px solid var(--line);border-radius:12px;padding:clamp(6px,1dvh,9px) 9px}
+  .usp div em{font-style:normal;flex:none;font-size:14px}
+  .usp .wide{grid-column:span 2;justify-content:center}
+  .usp:active{transform:scale(.98)}
+  .usp:hover div{border-color:rgba(0,229,138,.35)}
+  .share{position:fixed;z-index:4;top:max(10px,env(safe-area-inset-top));right:10px;display:flex;align-items:center;gap:6px;
+    font:700 12px/1 var(--sans);color:#fff;background:rgba(10,14,20,.8);border:1px solid var(--line);border-radius:999px;padding:8px 11px;
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer}
+  .share svg{width:15px;height:15px}
+  .sheet{position:fixed;inset:0;z-index:6;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+  .sheet[hidden]{display:none}
+  .sheet-card{width:100%;max-width:420px;background:#0d1219;border:1px solid var(--line);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:8px;
+    margin-bottom:env(safe-area-inset-bottom);animation:up .25s ease-out}
+  @keyframes up{from{transform:translateY(30px);opacity:0}}
+  .sheet-card strong{font-family:var(--head);font-size:16px;margin-bottom:4px;text-align:center}
+  .sheet-card a,.sheet-card button{font:600 15px/1 var(--sans);color:var(--text);background:#151c25;border:1px solid var(--line);border-radius:12px;padding:14px;text-align:left;cursor:pointer}
+  .sheet-card .ghost{background:none;text-align:center;color:var(--muted)}
+  .label{font:600 10.5px/1 var(--mono);letter-spacing:.14em;color:var(--muted);text-transform:uppercase;text-shadow:0 0 6px #000}
+  footer{font-size:10.5px;color:#8792a0;line-height:1.4;text-shadow:0 0 6px #000}
+
+  /* Short screens (small phones, Instagram's browser bars): tighten */
+  @media (max-height:720px){ .pitch .extra{display:none} footer{display:none} }
+  @media (max-height:640px){ .usp .wide{display:none} .label{display:none} }
+  @media (max-height:560px){ .usp{display:none} }
+
+  /* thumb-friendly pills */
+  .time,.remind{min-height:34px}
+  .tag{min-height:30px}
+
+  /* Phones turned sideways: two columns */
+  @media (orientation:landscape) and (max-height:520px){
+    main{max-width:880px;display:grid;grid-template-columns:1fr 1.05fr;column-gap:28px;row-gap:8px;
+      align-content:center;justify-items:center;padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+    main>*{grid-column:1}
+    .avatar{width:clamp(64px,20dvh,92px)}
+    .btns{grid-column:2;grid-row:1 / span 3;align-self:end}
+    .usp{display:grid !important;grid-column:2;grid-row:4 / span 2;align-self:start}
+    .usp .wide,.label,footer{display:none !important}
+    .pitch .extra{display:none}
+  }
+  .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;z-index:5;transition:.3s;
+    background:#111821;border:1px solid var(--line);color:var(--text);padding:10px 14px;border-radius:12px;font-size:13px;max-width:90vw}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div class="veil"></div>
+<div class="scan"></div>
+
+<main>
+  <a class="avatar" data-open="yt" href="https://www.youtube.com/@Thechiruanand" aria-label="Open The Chiru Anand on YouTube">
+    <img src="photo.jpg" alt="The Chiru Anand" onerror="this.outerHTML='<div class=ph>CA</div>'">
+    <span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="#fff"/></svg></span>
+    <span class="live" id="liveBadge"><i></i><b>LIVE</b></span>
+  </a>
+
+  <div>
+    <h1>The Chiru Anand</h1>
+    <a class="tag" data-open="yt" href="https://www.youtube.com/@Thechiruanand">$100 <span class="arrow">→</span> FLIP CHALLENGE</a>
+  </div>
+
+  <p class="pitch">
+    Full-time trader on a mission to <b>flip $100</b>, trading <b>live every day</b> on YouTube.
+    <span class="extra">Join the journey and see real, disciplined trading. No hype, no edits.</span>
+  </p>
+
+  <div class="timerow">
+    <a class="time" id="liveStatus" data-open="ytlive" href="https://www.youtube.com/@Thechiruanand/live">🔴 Live daily · 8:00 – 9:00 PM IST</a>
+    <a class="remind" id="remindBtn" data-open="ext" href="https://calendar.google.com/" target="_blank" rel="noopener" aria-label="Add a daily reminder to your calendar">🔔 Remind</a>
+  </div>
+
+  <div class="btns">
+    <a class="btn yt" id="ytBtn" data-open="yt" href="https://www.youtube.com/@Thechiruanand" target="_blank" rel="noopener">
+      <svg viewBox="0 0 48 48"><rect x="2" y="9" width="44" height="30" rx="9" fill="#FF0033"/><path d="M20 17v14l12-7z" fill="#fff"/></svg>
+      <span class="t"><strong>Watch me trade live</strong><span>YouTube · @Thechiruanand</span></span>
+      <span class="go">›</span>
+    </a>
+    <a class="btn kt" id="ktBtn" data-open="ext" href="https://www.kanatick.com/" target="_blank" rel="noopener">
+      <svg viewBox="0 0 48 48"><rect x="2" y="2" width="44" height="44" rx="12" fill="#0d1a14" stroke="#00e58a" stroke-opacity=".5"/>
+        <path d="M12 32l7-8 6 5 11-13" fill="none" stroke="#00e58a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="36" cy="16" r="3" fill="#f5c451"/></svg>
+      <span class="t"><strong>Trade with Kanatick</strong><span>The platform I use · kanatick.com</span></span>
+      <span class="go">›</span>
+    </a>
+    <div class="row">
+      <a class="btn tg sm" id="tgBtn" data-open="tg" href="https://t.me/tradekatte" target="_blank" rel="noopener">
+        <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#2AABEE"/>
+          <path d="M11.2 23.4l21.5-8.3c1-.4 1.9.2 1.6 1.7l-3.7 17.3c-.3 1.2-1 1.5-2 .9l-5.6-4.1-2.7 2.6c-.3.3-.6.5-1.1.5l.4-5.7 10.3-9.3c.5-.4-.1-.6-.7-.2l-12.7 8-5.5-1.7c-1.2-.4-1.2-1.2.2-1.7z" fill="#fff"/></svg>
+        <span class="t"><strong>Telegram</strong><span>Daily updates</span></span>
+      </a>
+      <a class="btn wa sm" id="waBtn" data-open="wa" href="https://wa.me/917090000679?text=Hello%20I%20need%20trading%20assistance" target="_blank" rel="noopener">
+        <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#25D366"/>
+          <path d="M24 11.5c-6.9 0-12.5 5.5-12.5 12.3 0 2.3.6 4.5 1.8 6.4L11.4 36l6-1.9c1.9 1 4.1 1.6 6.3 1.6h.3c6.9 0 12.5-5.5 12.5-12.3S30.9 11.5 24 11.5zm7.3 17.3c-.3.9-1.8 1.7-2.5 1.8-.7.1-1.5.2-4.7-1.1-4-1.7-6.5-5.7-6.7-6-.2-.3-1.6-2.1-1.6-4s1-2.8 1.4-3.2c.3-.4.8-.5 1-.5h.7c.2 0 .5 0 .8.6l1.1 2.6c.1.2.2.5 0 .8-.1.3-.2.4-.4.7l-.6.7c-.2.2-.4.4-.2.8.2.4 1 1.7 2.2 2.7 1.5 1.3 2.7 1.7 3.1 1.9.4.2.6.2.8-.1l1.2-1.4c.3-.4.5-.3.9-.2l2.5 1.2c.4.2.6.3.7.4.1.2.1.9-.2 1.8z" fill="#fff"/></svg>
+        <span class="t"><strong>WhatsApp</strong><span>Chat with us</span></span>
+      </a>
+    </div>
+  </div>
+
+  <div class="label">What you get on Kanatick</div>
+  <a class="usp" data-open="ext" href="https://www.kanatick.com/" aria-label="Explore Kanatick features">
+    <div><em>🎓</em>Full SMC &amp; ICT course in Kannada</div>
+    <div><em>📓</em>Automated trade journaling</div>
+    <div><em>📈</em>Advanced charts with replay</div>
+    <div><em>🔔</em>Smart alerts</div>
+    <div class="wide"><em>⚡</em>One-click MT5 connectivity</div>
+  </a>
+
+  <footer>Trading involves risk. Content is for education, not financial advice.</footer>
+</main>
+
+<button class="share" id="shareBtn" aria-label="Share this page">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>
+  <span>Share</span>
+</button>
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-card" role="dialog" aria-label="Share">
+    <strong>Share the $100 challenge</strong>
+    <a id="shWa" target="_blank" rel="noopener">💬 Share on WhatsApp</a>
+    <a id="shTg" target="_blank" rel="noopener">✈️ Share on Telegram</a>
+    <button id="shCopy">🔗 Copy link</button>
+    <button id="shClose" class="ghost">Close</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   Smart links: open apps from Instagram's in-app browser
+   ========================================================= */
+const YT_HANDLE = "@Thechiruanand", YT_WEB = "https://www.youtube.com/" + YT_HANDLE;
+const KT_WEB = "https://www.kanatick.com/";
+const TG_USER = "tradekatte", TG_WEB = "https://t.me/" + TG_USER;
+const WA_PHONE = "917090000679", WA_TEXT = encodeURIComponent("Hello I need trading assistance");
+const WA_WEB = "https://wa.me/" + WA_PHONE + "?text=" + WA_TEXT;
+
+const ua = navigator.userAgent || "";
+const isAndroid = /Android/i.test(ua);
+const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const inApp = /Instagram|FBAN|FBAV|FB_IAB|Line\/|Twitter|TikTok|musical_ly|Snapchat|LinkedInApp/i.test(ua);
+
+function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),3500)}
+function tryOpen(appUrl, fallback, delay=1400){
+  let left=false; const onHide=()=>{ if(document.hidden) left=true; };
+  document.addEventListener("visibilitychange", onHide);
+  location.href = appUrl;
+  setTimeout(()=>{ document.removeEventListener("visibilitychange", onHide); if(!left && !document.hidden) fallback(); }, delay);
+}
+const androidApp = (path, scheme, pkg, web) =>
+  "intent://" + path + "#Intent;scheme=" + scheme + ";package=" + pkg + ";S.browser_fallback_url=" + encodeURIComponent(web) + ";end";
+
+function openExternal(url){            // escape Instagram's in-app browser
+  if(!inApp){ window.open(url,"_blank","noopener"); return; }
+  if(isAndroid){ const u=new URL(url);
+    location.href="intent://"+u.host+u.pathname+u.search+"#Intent;scheme=https;action=android.intent.action.VIEW;S.browser_fallback_url="+encodeURIComponent(url)+";end"; }
+  else if(isIOS){ tryOpen("x-safari-"+url, ()=>{ toast("Tip: tap ••• and choose “Open in browser”"); location.href=url; }); }
+  else location.href=url;
+}
+const WA_Q = "send?phone=" + WA_PHONE + "&text=" + WA_TEXT;
+const APPS = {
+  yt:     { web:YT_WEB, android:androidApp("www.youtube.com/"+YT_HANDLE,"https","com.google.android.youtube",YT_WEB), ios:"youtube://www.youtube.com/"+YT_HANDLE },
+  ytlive: { web:YT_WEB+"/live", android:androidApp("www.youtube.com/"+YT_HANDLE+"/live","https","com.google.android.youtube",YT_WEB+"/live"), ios:"youtube://www.youtube.com/"+YT_HANDLE+"/live" },
+  tg:     { web:TG_WEB, android:androidApp("resolve?domain="+TG_USER,"tg","org.telegram.messenger",TG_WEB), ios:"tg://resolve?domain="+TG_USER },
+  // no package on Android, so WhatsApp or WhatsApp Business can answer
+  wa:     { web:WA_WEB, android:"intent://"+WA_Q+"#Intent;scheme=whatsapp;S.browser_fallback_url="+encodeURIComponent(WA_WEB)+";end", ios:"whatsapp://"+WA_Q }
+};
+document.querySelectorAll("[data-open]").forEach(el=>el.addEventListener("click",e=>{
+  const key=el.dataset.open;
+  if(key==="ext"){ e.preventDefault(); openExternal(el.href); return; }
+  const a=APPS[key]; if(!a) return;
+  if(isAndroid){ e.preventDefault(); location.href=a.android; }
+  else if(isIOS){ if(!inApp) return;   // Safari opens these apps from normal https links
+    e.preventDefault(); tryOpen(a.ios, ()=>{ location.href=a.web; }); }
+  else { e.preventDefault(); window.open(a.web,"_blank","noopener"); }
+}));
+
+/* ---------- Live status: LIVE NOW / countdown (8–9 PM IST = 14:30–15:30 UTC) ---------- */
+const LIVE_START_UTC = 14*60+30, LIVE_MIN = 60;
+function nextLive(now=new Date()){
+  const d=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate(),14,30));
+  const end=new Date(d.getTime()+LIVE_MIN*6e4);
+  if(now>=end) d.setUTCDate(d.getUTCDate()+1);
+  return d;
+}
+function updateLive(){
+  const now=new Date(), start=nextLive(now), live=now>=start;   // start ≤ now only while inside the window
+  const st=document.getElementById("liveStatus"), badge=document.getElementById("liveBadge");
+  if(live){
+    st.classList.add("on"); st.textContent="🔴 LIVE NOW · Tap to join";
+    badge.classList.remove("off"); badge.querySelector("b").textContent="LIVE";
+  } else {
+    const m=Math.round((start-now)/6e4), h=Math.floor(m/60), mm=String(m%60).padStart(2,"0");
+    st.classList.remove("on"); st.textContent="⏱ Live in "+(h?h+"h "+mm+"m":m+"m")+" · 8 PM IST";
+    badge.classList.add("off"); badge.querySelector("b").textContent="8 PM";
+  }
+}
+updateLive(); setInterval(updateLive, 30000);
+
+// Google Calendar: daily reminder at the next session, repeats every day
+(function(){
+  const s=nextLive(), e=new Date(s.getTime()+LIVE_MIN*6e4);
+  const f=d=>d.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
+  const q=new URLSearchParams({action:"TEMPLATE",text:"🔴 The Chiru Anand · $100 Challenge LIVE",
+    dates:f(s)+"/"+f(e),recur:"RRULE:FREQ=DAILY",details:"Live trading on YouTube: "+YT_WEB+"/live",location:YT_WEB+"/live"});
+  document.getElementById("remindBtn").href="https://calendar.google.com/calendar/render?"+q.toString();
+})();
+
+/* ---------- Share ---------- */
+const SHARE_TEXT="Watch The Chiru Anand flip $100 with live trading, daily 8–9 PM IST 📈";
+const pageUrl=()=>location.href.split("#")[0].split("?")[0];
+const sheet=document.getElementById("sheet");
+async function copyLink(){
+  try{ await navigator.clipboard.writeText(pageUrl()); }
+  catch{ const t=document.createElement("textarea"); t.value=pageUrl(); document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+  toast("Link copied ✅");
+}
+document.getElementById("shareBtn").addEventListener("click", async ()=>{
+  if(navigator.share && !inApp){ try{ await navigator.share({title:document.title,text:SHARE_TEXT,url:pageUrl()}); return; }catch(e){ if(e.name==="AbortError") return; } }
+  document.getElementById("shWa").href="https://wa.me/?text="+encodeURIComponent(SHARE_TEXT+" "+pageUrl());
+  document.getElementById("shTg").href="https://t.me/share/url?url="+encodeURIComponent(pageUrl())+"&text="+encodeURIComponent(SHARE_TEXT);
+  sheet.hidden=false;
+});
+document.getElementById("shCopy").addEventListener("click",()=>{ copyLink(); sheet.hidden=true; });
+document.getElementById("shClose").addEventListener("click",()=>sheet.hidden=true);
+sheet.addEventListener("click",e=>{ if(e.target===sheet) sheet.hidden=true; });
+
+/* =========================================================
+   Live technical chart background
+   Candles + EMA 9/21 + Bollinger Bands + volume + SMC
+   (BOS / CHoCH, order blocks, fair value gaps) + crosshair
+   ========================================================= */
+const cv = document.getElementById("bg"), ctx = cv.getContext("2d");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const UP="0,229,138", DN="255,59,92", GOLD="245,196,81", CYAN="80,200,255", VIOLET="160,120,255";
+const MONO = "'JetBrains Mono',ui-monospace,monospace";
+
+let W,H,DPR,cw,axisW,rightX,top_,bot_,volTop,volBot;
+let candles=[], nextId=0, trend=.5, vol=2.6, offset=0, vmin=0, vmax=1, vmaxV=1;
+let ind={ema9:[],ema21:[],bbU:[],bbL:[],bbM:[]}, st={events:[],obs:[],fvgs:[]};
+let cross={x:0,y:0,tx:0,ty:0,next:0}, bgLine=[], last=performance.now();
+
+const g=()=> (Math.random()+Math.random()+Math.random()-1.5)*1.3;
+function drawTarget(o){
+  if(Math.random()<.08) trend=(Math.random()<.5?-1:1)*(.25+Math.random()*.9);
+  // occasional impulse candles create FVGs and structure breaks
+  const impulse = Math.random()<.07 ? (trend>0?1:-1)*vol*(2.2+Math.random()*2) : 0;
+  return o + trend*vol*.75 + g()*vol + impulse;
+}
+function fullCandle(o){
+  const c=drawTarget(o);
+  return {id:nextId++,o,c,h:Math.max(o,c)+Math.random()*vol*.8,l:Math.min(o,c)-Math.random()*vol*.8,v:20+Math.abs(c-o)*14+Math.random()*25};
+}
+function liveCandle(o){ return {id:nextId++,o,c:o,h:o,l:o,v:4,target:drawTarget(o),live:true}; }
+
+function layout(){
+  DPR=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight;
+  cv.width=W*DPR; cv.height=H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0);
+  cw=Math.max(11,Math.min(22,W/34));
+  axisW=W<500?46:60; rightX=W-axisW-cw*1.5;
+  top_=H*.06; bot_=H*.78; volTop=H*.84; volBot=H*.985;
+  const n=Math.ceil(rightX/cw)+40;
+  if(!candles.length){ let p=2350; for(let i=0;i<n-1;i++){const c=fullCandle(p);candles.push(c);p=c.c} candles.push(liveCandle(p)); }
+  while(candles.length<n){ candles.unshift(fullCandle(candles[0].o)); }
+  bgLine=[]; let p=0; for(let i=0;i<Math.ceil(W/6)+40;i++){ p+=g()*1.2; bgLine.push(p); }
+  computeStructure(); computeInd(); fitScale(true);
+}
+
+function computeInd(){
+  const cl=candles.map(c=>c.c), n=cl.length;
+  const ema=(p)=>{const k=2/(p+1),o=[];let e=cl[0];for(let i=0;i<n;i++){e=i?cl[i]*k+e*(1-k):cl[0];o.push(e)}return o};
+  ind.ema9=ema(9); ind.ema21=ema(21); ind.bbU=[]; ind.bbL=[]; ind.bbM=[];
+  for(let i=0;i<n;i++){
+    const s=Math.max(0,i-19), w=cl.slice(s,i+1), m=w.reduce((a,b)=>a+b,0)/w.length;
+    const sd=Math.sqrt(w.reduce((a,b)=>a+(b-m)**2,0)/w.length);
+    ind.bbM.push(m); ind.bbU.push(m+2*sd); ind.bbL.push(m-2*sd);
+  }
+}
+
+// Swing points (3-bar fractals) → BOS / CHoCH, order blocks, FVGs
+function computeStructure(){
+  const C=candles, n=C.length-1, L=3; // ignore live candle
+  const ev=[], obs=[], fvgs=[]; let sh=null, sl=null, dir=0;
+  for(let i=0;i<n;i++){
+    const j=i-L;
+    if(j>=L){
+      let isH=true,isL=true;
+      for(let k=j-L;k<=j+L;k++){ if(k===j) continue; if(C[k].h>=C[j].h) isH=false; if(C[k].l<=C[j].l) isL=false; }
+      if(isH) sh={id:C[j].id,lvl:C[j].h,broken:false};
+      if(isL) sl={id:C[j].id,lvl:C[j].l,broken:false};
+    }
+    if(sh&&!sh.broken&&C[i].c>sh.lvl){
+      sh.broken=true; ev.push({from:sh.id,to:C[i].id,lvl:sh.lvl,up:true,type:dir<0?"CHoCH":"BOS"}); dir=1;
+      for(let k=i-1;k>=0&&C[k].id>=sh.id-6;k--) if(C[k].c<C[k].o){ obs.push({id:C[k].id,hi:C[k].h,lo:C[k].l,up:true}); break; }
+    }
+    if(sl&&!sl.broken&&C[i].c<sl.lvl){
+      sl.broken=true; ev.push({from:sl.id,to:C[i].id,lvl:sl.lvl,up:false,type:dir>0?"CHoCH":"BOS"}); dir=-1;
+      for(let k=i-1;k>=0&&C[k].id>=sl.id-6;k--) if(C[k].c>C[k].o){ obs.push({id:C[k].id,hi:C[k].h,lo:C[k].l,up:false}); break; }
+    }
+    if(i>=2){
+      const a=C[i-2], b=C[i];
+      if(b.l-a.h>vol*.5) fvgs.push({id:C[i-1].id,hi:b.l,lo:a.h,up:true,end:null});
+      if(a.l-b.h>vol*.5) fvgs.push({id:C[i-1].id,hi:a.l,lo:b.h,up:false,end:null});
+    }
+  }
+  // mitigation: zone ends when price trades back through it
+  for(const f of fvgs){ for(const c of C){ if(c.id<=f.id+1) continue; if(f.up?c.l<=f.lo:c.h>=f.hi){ f.end=c.id; break; } } }
+  for(const o of obs){ o.end=null; for(const c of C){ if(c.id<=o.id+2) continue; if(o.up?c.c<o.lo:c.c>o.hi){ o.end=c.id; break; } } }
+  st={events:ev.slice(-5),obs:obs.slice(-3),fvgs:fvgs.slice(-4)};
+}
+
+const xOf=id=>{ const i=id-candles[0].id; return rightX-(candles.length-1-i)*cw+cw-offset; };
+const yOf=v=>top_+(vmax-v)/(vmax-vmin)*(bot_-top_);
+
+function fitScale(snap){
+  let lo=Infinity,hi=-Infinity,vh=1;
+  candles.forEach((c,i)=>{ const x=xOf(c.id); if(x<-cw||x>W) return;
+    lo=Math.min(lo,c.l,ind.bbL[i]); hi=Math.max(hi,c.h,ind.bbU[i]); vh=Math.max(vh,c.v); });
+  const pad=(hi-lo)*.06; lo-=pad; hi+=pad;
+  const k=snap?1:.04; vmin+=(lo-vmin)*k; vmax+=(hi-vmax)*k; vmaxV+=(vh-vmaxV)*k;
+}
+
+function step(dt){
+  const live=candles[candles.length-1];
+  live.c+=(live.target-live.c)*Math.min(1,dt*2.2)+g()*vol*.05;
+  live.h=Math.max(live.h,live.c); live.l=Math.min(live.l,live.c); live.v+=Math.random()*dt*40;
+  offset+=cw*dt/1.4;                          // one new candle every ~1.4s
+  if(offset>=cw){
+    offset-=cw; live.live=false; delete live.target;
+    live.h+=Math.random()*vol*.3; live.l-=Math.random()*vol*.3;
+    candles.shift(); candles.push(liveCandle(live.c));
+    computeStructure();
+    bgLine.shift(); bgLine.push(bgLine[bgLine.length-1]+g()*1.2);
+  }
+  // wandering crosshair
+  const now=performance.now();
+  if(now>cross.next){ cross.tx=W*(.08+Math.random()*.6); cross.ty=top_+(bot_-top_)*(.15+Math.random()*.7); cross.next=now+2500+Math.random()*2500; }
+  cross.x+=(cross.tx-cross.x)*Math.min(1,dt*1.5); cross.y+=(cross.ty-cross.y)*Math.min(1,dt*1.5);
+}
+
+function line(arr,color,width,dash){
+  ctx.beginPath(); let started=false;
+  candles.forEach((c,i)=>{ const x=xOf(c.id); if(x<-cw*2) return; const y=yOf(arr[i]); started?ctx.lineTo(x,y):(ctx.moveTo(x,y),started=true); });
+  ctx.strokeStyle=color; ctx.lineWidth=width; ctx.setLineDash(dash||[]); ctx.stroke(); ctx.setLineDash([]);
+}
+function tagLabel(text,x,y,rgb,fill){
+  ctx.font=`700 10px ${MONO}`; const w=ctx.measureText(text).width+8;
+  ctx.fillStyle=fill?`rgba(${rgb},.9)`:"rgba(5,7,10,.75)"; ctx.fillRect(x-w/2,y-7,w,14);
+  if(!fill){ ctx.strokeStyle=`rgba(${rgb},.6)`; ctx.lineWidth=1; ctx.strokeRect(x-w/2+.5,y-6.5,w-1,13); }
+  ctx.fillStyle=fill?"#05070a":`rgba(${rgb},1)`; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(text,x,y+.5);
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+
+  // far layer: big soft area chart for depth
+  ctx.beginPath(); const bmin=Math.min(...bgLine), bmax=Math.max(...bgLine);
+  bgLine.forEach((v,i)=>{ const x=i*6-offset*6/cw, y=H*.25+(bmax-v)/(bmax-bmin||1)*H*.4; i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
+  ctx.lineTo(W+50,H); ctx.lineTo(0,H); ctx.closePath();
+  const ag=ctx.createLinearGradient(0,H*.25,0,H); ag.addColorStop(0,`rgba(${VIOLET},.10)`); ag.addColorStop(1,"rgba(5,7,10,0)");
+  ctx.fillStyle=ag; ctx.fill();
+
+  // grid + price axis
+  ctx.lineWidth=1; ctx.font=`500 10px ${MONO}`; ctx.textAlign="left"; ctx.textBaseline="middle";
+  const range=vmax-vmin, stepP=[1,2,2.5,5,10,20,25,50][[1,2,2.5,5,10,20,25,50].findIndex(s=>range/s<=8)]||100;
+  for(let p=Math.ceil(vmin/stepP)*stepP;p<vmax;p+=stepP){
+    const y=Math.round(yOf(p))+.5; ctx.strokeStyle="rgba(255,255,255,.05)";
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W-axisW,y); ctx.stroke();
+    ctx.fillStyle="rgba(160,172,188,.55)"; ctx.fillText(p.toFixed(1),W-axisW+6,y);
+  }
+  for(let x=(xOf(candles[0].id)%(cw*8)+cw*8)%(cw*8);x<W-axisW;x+=cw*8){
+    ctx.strokeStyle="rgba(255,255,255,.035)"; ctx.beginPath(); ctx.moveTo(Math.round(x)+.5,top_); ctx.lineTo(Math.round(x)+.5,volBot); ctx.stroke();
+  }
+  ctx.strokeStyle="rgba(255,255,255,.08)"; ctx.beginPath(); ctx.moveTo(W-axisW+.5,0); ctx.lineTo(W-axisW+.5,H); ctx.stroke();
+
+  // Bollinger Bands cloud
+  ctx.beginPath(); let first=true;
+  candles.forEach((c,i)=>{ const x=xOf(c.id); if(x<-cw*2) return; const y=yOf(ind.bbU[i]); first?(ctx.moveTo(x,y),first=false):ctx.lineTo(x,y); });
+  for(let i=candles.length-1;i>=0;i--){ const x=xOf(candles[i].id); if(x<-cw*2) break; ctx.lineTo(x,yOf(ind.bbL[i])); }
+  ctx.closePath(); ctx.fillStyle=`rgba(${CYAN},.05)`; ctx.fill();
+  line(ind.bbU,`rgba(${CYAN},.28)`,1); line(ind.bbL,`rgba(${CYAN},.28)`,1); line(ind.bbM,`rgba(${CYAN},.18)`,1,[4,4]);
+
+  // SMC zones: order blocks + fair value gaps
+  const zoneEnd=z=> z.end!=null ? xOf(z.end)+cw/2 : rightX+cw;
+  st.obs.forEach(o=>{ const x1=xOf(o.id)-cw/2, x2=zoneEnd(o); if(x2<0) return;
+    const rgb=o.up?UP:DN, y1=yOf(o.hi), y2=yOf(o.lo);
+    ctx.fillStyle=`rgba(${rgb},.10)`; ctx.fillRect(x1,y1,x2-x1,y2-y1);
+    ctx.strokeStyle=`rgba(${rgb},.45)`; ctx.lineWidth=1; ctx.strokeRect(x1+.5,y1+.5,x2-x1,y2-y1);
+    ctx.font=`700 9px ${MONO}`; ctx.fillStyle=`rgba(${rgb},.9)`; ctx.textAlign="left"; ctx.textBaseline="top"; ctx.fillText(o.up?"BULL OB":"BEAR OB",x1+4,y1+3);
+  });
+  st.fvgs.forEach(f=>{ const x1=xOf(f.id)-cw/2, x2=zoneEnd(f); if(x2<0) return;
+    const y1=yOf(f.hi), y2=yOf(f.lo);
+    ctx.fillStyle=`rgba(${GOLD},.09)`; ctx.fillRect(x1,y1,x2-x1,y2-y1);
+    ctx.setLineDash([3,3]); ctx.strokeStyle=`rgba(${GOLD},.4)`; ctx.strokeRect(x1+.5,y1+.5,x2-x1,y2-y1); ctx.setLineDash([]);
+    if(y2-y1>9){ ctx.font=`700 9px ${MONO}`; ctx.fillStyle=`rgba(${GOLD},.9)`; ctx.textAlign="left"; ctx.textBaseline="middle"; ctx.fillText("FVG",x1+4,(y1+y2)/2); }
+  });
+
+  // volume
+  candles.forEach(c=>{ const x=xOf(c.id); if(x<-cw||x>W-axisW) return;
+    const h=(c.v/vmaxV)*(volBot-volTop), up=c.c>=c.o;
+    ctx.fillStyle=`rgba(${up?UP:DN},.28)`; ctx.fillRect(x-cw*.32,volBot-h,cw*.64,h); });
+
+  // candles
+  candles.forEach(c=>{ const x=xOf(c.id); if(x<-cw||x>W-axisW) return;
+    const up=c.c>=c.o, rgb=up?UP:DN, a=c.live?1:.85;
+    ctx.strokeStyle=`rgba(${rgb},${a})`; ctx.lineWidth=Math.max(1,cw*.09);
+    ctx.beginPath(); ctx.moveTo(Math.round(x)+.5,yOf(c.h)); ctx.lineTo(Math.round(x)+.5,yOf(c.l)); ctx.stroke();
+    const t=yOf(Math.max(c.o,c.c)), b=yOf(Math.min(c.o,c.c)), bw=cw*.66;
+    if(c.live){ ctx.shadowColor=`rgba(${rgb},.9)`; ctx.shadowBlur=16; }
+    ctx.fillStyle=`rgba(${rgb},${a})`; ctx.fillRect(x-bw/2,t,bw,Math.max(1.5,b-t)); ctx.shadowBlur=0;
+  });
+
+  // EMAs
+  ctx.shadowColor=`rgba(${GOLD},.6)`; ctx.shadowBlur=8; line(ind.ema9,`rgba(${GOLD},.95)`,2); ctx.shadowBlur=0;
+  line(ind.ema21,`rgba(${VIOLET},.9)`,2);
+
+  // structure breaks
+  st.events.forEach(e=>{ const x1=xOf(e.from), x2=xOf(e.to); if(x2<0) return; const y=yOf(e.lvl), rgb=e.up?UP:DN;
+    ctx.setLineDash([5,4]); ctx.strokeStyle=`rgba(${rgb},.75)`; ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.moveTo(x1,y); ctx.lineTo(x2,y); ctx.stroke(); ctx.setLineDash([]);
+    tagLabel(e.type,(x1+x2)/2,y+(e.up?-10:10),rgb,false);
+  });
+
+  // live price line + axis tag
+  const live=candles[candles.length-1], ly=yOf(live.c), lrgb=live.c>=live.o?UP:DN;
+  ctx.setLineDash([2,3]); ctx.strokeStyle=`rgba(${lrgb},.7)`; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(0,ly); ctx.lineTo(W-axisW,ly); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle=`rgba(${lrgb},1)`; ctx.fillRect(W-axisW,ly-9,axisW,18);
+  ctx.fillStyle="#05070a"; ctx.font=`700 10.5px ${MONO}`; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(live.c.toFixed(2),W-axisW/2,ly+.5);
+
+  // crosshair
+  ctx.setLineDash([1,4]); ctx.strokeStyle="rgba(220,230,240,.35)"; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(cross.x,0); ctx.lineTo(cross.x,H); ctx.moveTo(0,cross.y); ctx.lineTo(W-axisW,cross.y); ctx.stroke(); ctx.setLineDash([]);
+  const cp=vmax-(cross.y-top_)/(bot_-top_)*(vmax-vmin);
+  ctx.fillStyle="rgba(60,70,85,.95)"; ctx.fillRect(W-axisW,cross.y-8,axisW,16);
+  ctx.fillStyle="#e6edf3"; ctx.font=`600 10px ${MONO}`; ctx.fillText(cp.toFixed(2),W-axisW/2,cross.y+.5);
+
+  // legend (top-left, TradingView style)
+  ctx.textAlign="left"; ctx.textBaseline="top"; ctx.font=`700 10.5px ${MONO}`;
+  let lx=10, lyy=8; const put=(t,col)=>{ ctx.fillStyle=col; ctx.fillText(t,lx,lyy); lx+=ctx.measureText(t).width+8; };
+  put("XAUUSD · 5m","rgba(230,237,243,.75)");
+  if(W>520){ ctx.font=`500 10.5px ${MONO}`; const cc=`rgba(${lrgb},.9)`;
+    put("O "+live.o.toFixed(2),cc); put("H "+live.h.toFixed(2),cc); put("L "+live.l.toFixed(2),cc); put("C "+live.c.toFixed(2),cc); }
+  lx=10; lyy=22; ctx.font=`600 9.5px ${MONO}`;
+  put("EMA 9",`rgba(${GOLD},.9)`); put("EMA 21",`rgba(${VIOLET},.9)`); put("BB 20,2",`rgba(${CYAN},.8)`);
+}
+
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000); last=now;
+  if(!reduce) step(dt);
+  computeInd(); fitScale(false); draw();
+  requestAnimationFrame(frame);
+}
+addEventListener("resize", layout);
+layout(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
